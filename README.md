@@ -1,159 +1,115 @@
-# Turborepo starter
+# OutreachOS
 
-This Turborepo starter is maintained by the Turborepo core team.
+AI-powered cold outreach automation platform. Upload a CSV of target companies, and OutreachOS researches each company, generates personalized cold emails using your own LLM API keys (BYOK), and sends them through your Gmail/Outlook accounts.
 
-## Using this example
+> **Current status:** Project is at a **clean baseline**. Only the API health endpoint and default app starters exist. All product features are to be built from scratch, using the UI prototype in `docs/assets/prototype/` as the spec.
 
-Run the following command:
+## What's Inside
 
-```sh
-npx create-turbo@latest
-```
+### Apps
 
-## What's inside?
+| App | Stack | Port | Description |
+|-----|-------|------|-------------|
+| `api` | Express 5 + TypeScript | 3000 | REST API (currently just `GET /health`) |
+| `docs` | Next.js 16 + React 19 | 3001 | Documentation site |
+| `web` | Vite 8 + React 19 | 5173 | Client-side SPA (blank starter) |
 
-This Turborepo includes the following packages/apps:
+### Packages
 
-### Apps and Packages
+| Package | Description |
+|---------|-------------|
+| `@repo/ui` | Shared React component library |
+| `@repo/eslint-config` | Shared ESLint configurations |
+| `@repo/typescript-config` | Shared TypeScript configurations |
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+### Reference
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+| Path | Description |
+|------|-------------|
+| `docs/assets/prototype/` | Full UI prototype (Next.js 13, mock data) — the product spec for AI agents. Not in the workspace. |
 
-### Utilities
+### Placeholder Directories
 
-This Turborepo has some additional tools already setup for you:
+| Directory | Purpose |
+|-----------|---------|
+| `services/` | Backend microservices (future) |
+| `workers/` | Background workers / cron jobs (future) |
+| `docker/` | Dockerfiles and compose configs (future) |
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+## Documentation
 
-### Build
+| Doc | Contents |
+|-----|----------|
+| [docs/PROTOTYPE.md](docs/PROTOTYPE.md) | Overview of the UI prototype (`docs/assets/prototype/`) |
+| [docs/DOMAIN-MODEL.md](docs/DOMAIN-MODEL.md) | Database/domain entities, types, and relations |
+| [docs/API-SCHEMA.md](docs/API-SCHEMA.md) | API endpoints, contracts, and validation schemas |
+| [docs/UI-PAGES.md](docs/UI-PAGES.md) | Every page in the app with features and interactions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Monorepo structure, tech stack, and migration path |
+| [CHANGELOG.md](CHANGELOG.md) | Running log of all changes |
 
-To build all apps and packages, run the following command:
+## Getting Started
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+### Prerequisites
 
-```sh
-cd my-turborepo
-turbo build
-```
+- Node.js >= 18
+- pnpm 9.x
 
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo build
-pnpm dlx turbo build
-pnpm exec turbo build
-```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
-```
-
-Without global `turbo`:
+### Install
 
 ```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+pnpm install
 ```
 
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+### Development
 
 ```sh
-cd my-turborepo
-turbo dev
+pnpm dev               # Run all apps via Turborepo
+pnpm dev --filter=api  # API only (port 3000)
+pnpm dev --filter=web  # Web SPA only (port 5173)
+pnpm dev --filter=docs # Docs only (port 3001)
 ```
 
-Without global `turbo`, use your package manager:
+### Build, Lint, Type Check
 
 ```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+pnpm build
+pnpm lint
+pnpm check-types
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Project Structure
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
+```
+outreachOS/
+├── apps/
+│   ├── api/            # Express REST API (health endpoint)
+│   ├── docs/           # Next.js docs site
+│   └── web/            # Vite React SPA
+├── packages/
+│   ├── ui/             # Shared React components
+│   ├── eslint-config/  # Shared ESLint configs
+│   └── typescript-config/  # Shared TS configs
+├── docs/
+│   ├── assets/prototype/  # UI prototype (AI spec, not maintained)
+│   └── ...              # Project documentation
+├── services/           # Microservices (empty)
+├── workers/            # Background workers (empty)
+├── docker/             # Docker configs (empty)
+├── AGENTS.md           # Shared context for AI agents
+├── CHANGELOG.md        # Log of all changes
+├── turbo.json          # Turborepo config
+├── turbo.json          # Turborepo config
+├── pnpm-workspace.yaml # pnpm workspace config
+└── package.json        # Root package.json
 ```
 
-Without global `turbo`:
+## Tech Stack
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- **Runtime:** Node.js >= 18
+- **Package Manager:** pnpm 9.x
+- **Monorepo:** Turborepo
+- **Language:** TypeScript 5.9.2 (strict)
+- **API:** Express 5, ESM
+- **Frontend:** React 19, Vite 8, Next.js 16
+- **Linting:** ESLint
+- **Formatting:** Prettier
