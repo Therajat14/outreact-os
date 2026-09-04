@@ -29,7 +29,7 @@ export async function processGenerate(data: GenerateJobData): Promise<void> {
 
   await Promise.all([
     prisma.queueJob.update({ where: { id: queueJobId }, data: { status: 'generating', currentStep: 'generating', startedAt: new Date(), worker: 'generate-worker' } }),
-    prisma.campaign.update({ where: { id: campaignId, status: { in: ['researching', 'generating'] } }, data: { status: 'generating' } }),
+    prisma.campaign.updateMany({ where: { id: campaignId, status: { in: ['researching', 'generating'] } }, data: { status: 'generating' } }),
   ]);
 
   traceActivity(
@@ -244,8 +244,8 @@ async function updateCampaignStatusAfterGeneration(campaignId: string): Promise<
   const failedResearch = companies.filter((c) => c.researchStatus === 'failed').length;
 
   if (withoutEmail === 0) {
-    await prisma.campaign.update({
-      where: { id: campaignId },
+    await prisma.campaign.updateMany({
+      where: { id: campaignId, status: { in: ['generating'] } },
       data: { status: failedResearch > 0 ? 'failed' : 'ready' },
     });
   }

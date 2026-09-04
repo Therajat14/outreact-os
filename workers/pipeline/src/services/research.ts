@@ -20,6 +20,21 @@ interface ResearchShape {
 export async function processResearch(data: ResearchJobData): Promise<void> {
   const { queueJobId, campaignId, companyId, userId } = data;
 
+  try {
+    await runResearch(data);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error({ companyId, error: message }, 'research job failed');
+    await prisma.company.update({ where: { id: companyId }, data: { researchStatus: 'failed' } }).catch(() => undefined);
+    await prisma.queueJob.update({ where: { id: queueJobId }, data: { status: 'failed', lastError: message } }).catch(() => undefined);
+    await updateCampaignStatusAfterResearch(campaignId).catch(() => undefined);
+    throw err;
+  }
+}
+
+async function runResearch(data: ResearchJobData): Promise<void> {
+  const { queueJobId, campaignId, companyId, userId } = data;
+
   const company = await prisma.company.findUnique({ where: { id: companyId } });
   const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!company || !campaign) throw new Error('Company or campaign not found');
@@ -27,7 +42,7 @@ export async function processResearch(data: ResearchJobData): Promise<void> {
   await Promise.all([
     prisma.queueJob.update({ where: { id: queueJobId }, data: { status: 'researching', currentStep: 'researching', startedAt: new Date(), worker: 'research-worker' } }),
     prisma.company.update({ where: { id: companyId }, data: { researchStatus: 'researching' } }),
-    prisma.campaign.update({ where: { id: campaignId, status: { in: ['draft', 'researching'] } }, data: { status: 'researching' } }),
+    prisma.campaign.updateMany({ where: { id: campaignId, status: { in: ['draft', 'researching'] } }, data: { status: 'researching' } }),
   ]);
 
   traceActivity(
@@ -80,8 +95,9 @@ export async function processResearch(data: ResearchJobData): Promise<void> {
     logger.debug({ companyId }, 'no AI provider, using mock research');
   }
 
-  await prisma.researchResult.create({
-    data: {
+  await prisma.researchResult.upsert({
+    where: { companyId },
+    create: {
       companyId,
       overview: research.overview,
       mission: research.mission,
@@ -92,6 +108,18 @@ export async function processResearch(data: ResearchJobData): Promise<void> {
       recentNews: research.recentNews,
       sources: research.sources as unknown as Prisma.InputJsonValue,
       aiSummary: research.aiSummary,
+    },
+    update: {
+      overview: research.overview,
+      mission: research.mission,
+      products: research.products,
+      industry: research.industry ?? company.industry,
+      technologies: research.technologies,
+      hiringInfo: research.hiringInfo,
+      recentNews: research.recentNews,
+      sources: research.sources as unknown as Prisma.InputJsonValue,
+      aiSummary: research.aiSummary,
+      researchedAt: new Date(),
     },
   });
 
@@ -167,12 +195,21 @@ function guessIndustry(domain: string): string {
 }
 
 export async function updateCampaignStatusAfterResearch(campaignId: string): Promise<void> {
-  const remaining = await prisma.company.count({
-    where: { campaignId, researchStatus: { in: ['pending', 'researching'] } },
+  const groups = await prisma.company.groupBy({
+    by: ['researchStatus'],
+    where: { campaignId },
+    _count: { researchStatus: true },
   });
-  if (remaining === 0) {
-    await prisma.campaign.update({ where: { id: campaignId }, data: { status: 'generating' } });
-  }
+  const remaining = groups
+    .filter((g) => g.researchStatus === 'pending' || g.researchStatus === 'researching')
+    .reduce((n, g) => n + g._count.researchStatus, 0);
+  if (remaining > 0) return;
+
+  const failed = groups.find((g) => g.researchStatus === 'failed')?._count.researchStatus ?? 0;
+  await prisma.campaign.updateMany({
+    where: { id: campaignId, status: { in: ['researching'] } },
+    data: { status: failed > 0 ? 'failed' : 'generating' },
+  });
 }
 
 export async function markQueueJobCompleted(queueJobId: string): Promise<void> {
