@@ -2,13 +2,13 @@
 
 > All pages in `docs/assets/prototype/app/`
 
-> **Implementation status:** The landing page below exists in the real SPA at `apps/web/src/pages/LandingPage.tsx` (rendered at `/`). Remaining pages are still prototype-only.
+> **Implementation status:** The landing page below exists in the real SPA at `apps/web/src/pages/LandingPage.tsx` (rendered at `/`). The SPA routes (`/login`, `/register`, `/dashboard`, `/dashboard/campaigns`, `/dashboard/emails`) are wired to the real backend and described below; remaining pages are still prototype-only.
 
 ## Public Pages
 
-### Landing Page (`/`)
+### **Implemented: Landing Page (`/`)**
 
-Marketing page with these sections:
+Marketing page ported to `apps/web/src/pages/LandingPage.tsx` with these sections:
 
 1. **Hero** -- "Research, write, and send cold emails on autopilot" with CTA buttons
 2. **Features** -- 6 feature cards (AI Research, LLM Personalization, Auto Sending, Analytics, Live Feed, Bounce Protection)
@@ -20,41 +20,32 @@ Marketing page with these sections:
 8. **CTA** -- Final call to action
 9. **Footer** -- Branding
 
-### Login (`/login`)
+### **Implemented: Login (`/login`)**
 
-- Email + password form
-- Zod validation (email valid, password min 8)
-- "Forgot password?" link
-- Redirects to `/dashboard` on success
-- Link to `/register`
+`apps/web/src/pages/LoginPage.tsx` — email + password form hitting `POST /api/v1/auth/login`, client-side validation, inline error surfacing, redirect to `/dashboard` on success. Backed by the auth service. The prototype's version (Zod validation, "forgot password?" link, two-panel layout) is not yet replicated — the real form is a centered card.
 
-### Register (`/register`)
+### **Implemented: Register (`/register`)**
 
-- Name + email + password form
-- Left panel: branding + 4 benefit bullets (100 free emails, no CC, GPT-4o/Gemini, cancel anytime)
-- Right panel: registration form
-- Redirects to `/dashboard` on success
-- Link to `/login`
+`apps/web/src/pages/RegisterPage.tsx` — name/email/password/confirm form hitting `POST /api/v1/auth/register`, real-time client validation, redirect to `/dashboard` on success. (The prototype's split two-panel branding layout is simplified to a centered card.)
 
 ---
 
 ## Dashboard Pages
 
-All dashboard pages live under `/dashboard` and use the `DashboardShell` layout (sidebar + navbar).
+All dashboard pages live under `/dashboard`. The real SPA uses `apps/web/src/pages/dashboard/DashboardLayout.tsx` (sidebar + topbar, mobile slide-in menu, profile + logout footer) instead of the prototype's `DashboardShell`.
 
-### Dashboard Home (`/dashboard`)
+### **Implemented: Dashboard Home (`/dashboard`)**
+`apps/web/src/pages/dashboard/DashboardHomePage.tsx` — loads `/dashboard/stats`, `/queue/summary`, `/dashboard/recent-campaigns`, `/dashboard/recent-emails`, and `/notifications` on mount and via a Refresh button.
 
-**Purpose:** Overview of outreach performance.
-
-- **Welcome banner** with weekly trend
 - **8 stat cards**: Campaigns, Companies, Emails Sent, Pending Jobs, Replies, Open Rate, Bounce Rate, AI Cost
-- **Charts**: Email & Reply Trends (area), AI Cost Breakdown (bar)
-- **Live Queue Status**: Real-time processing pipeline with worker status
-- **Recent AI Activity**: Feed of latest AI operations with token/cost info
-- **Recent Campaigns**: Table with status badges
-- **Recent Emails**: Table with status badges
+- **Queue panel**: queued / running / completed / failed counts from BullMQ
+- **Recent Campaigns**: table with status badges
+- **Recent Emails**: table with status badges
+- **Notifications**: recent system notifications
+- **New campaign** dialog: name, CSV upload (parsed server-side by `POST /csv/upload`), daily limit, send delay, prompt template — creates a campaign that kicks off the research → generate pipeline immediately.
 
-### Campaigns (`/dashboard/campaigns`)
+### **Implemented: Campaigns (`/dashboard/campaigns`)**
+`apps/web/src/pages/dashboard/CampaignsPage.tsx` — campaign table (name, status, sent, replies, open rate) with click-to-expand company drill-in (`GET /campaigns/:id/companies`) showing each company's research status, plus the same New campaign dialog.
 
 **Purpose:** Create and manage outreach campaigns.
 
@@ -79,7 +70,9 @@ All dashboard pages live under `/dashboard` and use the `DashboardShell` layout 
   - Generated personalized email (with copy-to-clipboard)
   - Link to company website
 
-### Email History (`/dashboard/email-history`)
+### **Implemented: Email History (`/dashboard/emails`)**
+
+`apps/web/src/pages/dashboard/EmailsPage.tsx` — table of all generated emails (`GET /emails`) with approve/reject actions for `pending_review` items (`POST /emails/:id/approve|reject`).
 
 **Purpose:** Review all generated and sent emails.
 

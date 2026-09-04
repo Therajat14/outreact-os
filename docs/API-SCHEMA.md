@@ -1,8 +1,8 @@
 # API Schema
 
-> Extracted from `docs/assets/prototype/lib/api/index.ts`
+> Derived from `docs/assets/prototype/lib/api/index.ts`; implementation status as of the latest commit.
 
-The mock API layer defines the exact contract the backend must implement. All functions return mock data with simulated 300ms latency. When building the real API, each function maps to an HTTP endpoint.
+The mock API layer defines the exact contract the backend implements. **All endpoints below are now live** behind the gateway: the `apps/api` proxy routes prefixes to the five microservices (`services/`), which validate with the shared Zod schemas in `packages/contracts` and persist via `packages/db` (Prisma/PostgreSQL).
 
 ## Base URL Convention
 
@@ -10,15 +10,39 @@ The mock API layer defines the exact contract the backend must implement. All fu
 /api/v1/{resource}
 ```
 
-## Authentication Endpoints (not in mock -- needs implementation)
+Every response is wrapped in a consistent envelope:
+
+```json
+{ "data": ..., "error": null }
+```
+
+List endpoints return paginated data: `{ "data": [...], "total", "page", "pageSize" }`. All endpoints require `Authorization: Bearer <token>` except `register`/`login`.
+
+## Authentication (auth service)
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/api/v1/auth/register` | Create account |
-| POST | `/api/v1/auth/login` | Sign in |
-| POST | `/api/v1/auth/logout` | Sign out |
-| POST | `/api/v1/auth/forgot-password` | Request password reset |
-| POST | `/api/v1/auth/reset-password` | Reset password with token |
+| POST | `/api/v1/auth/register` | Create account **(implemented)** |
+| POST | `/api/v1/auth/login` | Sign in **(implemented)** |
+| POST | `/api/v1/auth/logout` | Sign out, revokes JWT via Redis **(implemented)** |
+| POST | `/api/v1/auth/forgot-password` | Request password reset (not yet implemented) |
+| POST | `/api/v1/auth/reset-password` | Reset password with token (not yet implemented) |
+
+## Tracking API (email service)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/track/open/:emailId` | Open-tracking pixel (1x1 GIF) — records an `email_opened` timeline event |
+| POST | `/api/v1/track/reply` | Reply webhook — marks the email `replied` and updates campaign/analytics |
+
+## Notifications API (analytics service)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/notifications` | Paginated notifications with `unread` count |
+| POST | `/api/v1/notifications/:id/read` | Mark one notification read |
+| POST | `/api/v1/notifications/read-all` | Mark all notifications read |
+| DELETE | `/api/v1/notifications/:id` | Delete a notification |
 
 ## Campaign API
 
@@ -70,8 +94,8 @@ The mock API layer defines the exact contract the backend must implement. All fu
 
 | Mock Function | Method | Path | Description |
 |---------------|--------|------|-------------|
-| `emailApi.list()` | GET | `/api/v1/emails` | List all emails |
-| `emailApi.listByCampaign(id)` | GET | `/api/v1/campaigns/:id/emails` | Emails in a campaign |
+| `emailApi.list()` | GET | `/api/v1/emails` | List all emails (+ `?campaignId=` filter) |
+| `emailApi.listByCampaign(id)` | GET | `/api/v1/emails?campaignId=:id` | Emails in a campaign |
 | `emailApi.get(id)` | GET | `/api/v1/emails/:id` | Get email by ID |
 | `emailApi.approve(id)` | POST | `/api/v1/emails/:id/approve` | Approve email for sending |
 | `emailApi.reject(id)` | POST | `/api/v1/emails/:id/reject` | Reject email |
@@ -180,7 +204,7 @@ The mock API layer defines the exact contract the backend must implement. All fu
 
 ## Validation Schemas
 
-Located in `docs/assets/prototype/lib/validation/index.ts`. Key schemas:
+Located in `packages/contracts/src/validation.ts` (production, enforced server-side) and the prototype's `docs/assets/prototype/lib/validation/index.ts` (reference). Key schemas:
 
 | Schema | Purpose |
 |--------|---------|
