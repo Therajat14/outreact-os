@@ -1,0 +1,367 @@
+// OutreachOS domain schema
+// Source of truth: docs/DOMAIN-MODEL.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  email              String              @unique
+  passwordHash       String
+  name               String
+  avatarUrl          String?
+  onboardingCompleted Boolean            @default(false)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  profile            UserProfile?
+  settings           UserSettings?
+  aiProviders        AIProvider[]
+  emailAccounts      EmailAccount[]
+  campaigns          Campaign[]
+  templates          EmailTemplate[]
+  csvUploads         CsvUpload[]
+  queueJobs          QueueJob[]
+  aiUsage            AIUsageRecord[]
+  activity           ActivityEvent[]
+  notifications      Notification[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model UserProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  fullName       String
+  jobTitle       String
+  location       String   @default("")
+  portfolioUrl   String?
+  githubUrl      String?
+  linkedinUrl    String?
+  bio            String?
+  skills         Json?
+  projects       Json?
+  education      Json?
+  experience     Json?
+  resumeUrl      String?
+  resumeParsed   Boolean  @default(false)
+  resumeParsedAt DateTime?
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSettings {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  timezone       String?
+  notifications  Json?
+  appearance     Json?
+  aiDefaults     Json?
+  emailDefaults  Json?
+  gmailConnected Boolean  @default(false)
+  gmailAddress   String?
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AIProvider {
+  id               String   @id @default(cuid())
+  userId           String
+  type             String
+  label            String?
+  status           String   @default("connected")
+  selectedModel    String
+  apiKeyEncrypted  String
+  apiKeyHint       String
+  lastTestedAt     DateTime?
+  lastTestResult   String?
+  lastTestError    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns        Campaign[]
+  emails           GeneratedEmail[]
+  usage            AIUsageRecord[]
+
+  @@index([userId])
+  @@unique([userId, type])
+}
+
+model EmailAccount {
+  id                   String   @id @default(cuid())
+  userId               String
+  type                 String
+  email                String
+  status               String   @default("connected")
+  accessTokenEncrypted String?
+  refreshTokenEncrypted String?
+  providerAccountId    String?
+  connectedAt          DateTime @default(now())
+  lastSyncAt           DateTime?
+
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns            Campaign[]
+
+  @@index([userId])
+  @@unique([userId, type])
+}
+
+model Campaign {
+  id                 String   @id @default(cuid())
+  userId             String
+  name               String
+  status             String   @default("draft")
+  totalCompanies     Int      @default(0)
+  emailsSent         Int      @default(0)
+  replies            Int      @default(0)
+  openRate           Float    @default(0)
+  bounceRate         Float    @default(0)
+  cost               Float    @default(0)
+  dailyLimit         Int      @default(50)
+  emailDelay         Int      @default(120)
+  workingHoursStart  String?
+  workingHoursEnd    String?
+  timezone           String?
+  promptTemplate     String
+  tone               String?
+  followupEnabled    Boolean  @default(false)
+  followupDelayDays  Int?
+  followupMaxSteps   Int?
+  aiProviderId       String?
+  emailAccountId     String?
+  profileId          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiProvider         AIProvider? @relation(fields: [aiProviderId], references: [id], onDelete: SetNull)
+  emailAccount       EmailAccount? @relation(fields: [emailAccountId], references: [id], onDelete: SetNull)
+  companies          Company[]
+  emails             GeneratedEmail[]
+  queueJobs          QueueJob[]
+  usage              AIUsageRecord[]
+
+  @@index([userId])
+}
+
+model Company {
+  id               String           @id @default(cuid())
+  campaignId       String
+  name             String
+  website          String
+  industry         String?
+  recipientName    String?
+  recipientEmail   String?
+  linkedinUrl      String?
+  researchStatus   String           @default("pending")
+  lastResearchedAt DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  campaign         Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  research         ResearchResult?
+  emails           GeneratedEmail[]
+
+  @@index([campaignId])
+}
+
+model ResearchResult {
+  id            String    @id @default(cuid())
+  companyId     String    @unique
+  overview      String
+  mission       String?
+  products      Json?
+  industry      String?
+  technologies  Json?
+  hiringInfo    String?
+  recentNews    String?
+  sources       Json?
+  aiSummary     String
+  researchedAt  DateTime  @default(now())
+
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model GeneratedEmail {
+  id              String       @id @default(cuid())
+  userId          String
+  campaignId      String
+  companyId       String
+  recipientName   String
+  recipientEmail  String
+  companyName     String
+  subject         String
+  body            String
+  status          String       @default("pending_review")
+  aiProviderId    String?
+  aiModel         String?
+  tokensUsed      Int          @default(0)
+  inputTokens     Int          @default(0)
+  outputTokens    Int          @default(0)
+  estimatedCost   Float        @default(0)
+  generatedAt     DateTime     @default(now())
+  sentAt          DateTime?
+  openedAt        DateTime?
+  repliedAt       DateTime?
+  bouncedAt       DateTime?
+  approvedAt      DateTime?
+  approvedBy      String?
+  edited          Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  aiProvider      AIProvider?  @relation(fields: [aiProviderId], references: [id], onDelete: SetNull)
+  campaign        Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  company         Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  timeline        EmailEvent[]
+
+  @@index([userId])
+  @@index([campaignId])
+  @@index([companyId])
+}
+
+model EmailEvent {
+  id        String   @id @default(cuid())
+  emailId   String
+  event     String
+  detail    String?
+  timestamp DateTime @default(now())
+
+  email     GeneratedEmail @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId])
+}
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  category    String?
+  subject     String
+  body        String
+  tone        String?
+  usageCount  Int      @default(0)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CsvUpload {
+  id             String   @id @default(cuid())
+  userId         String
+  fileName       String
+  totalRows      Int
+  validRows      Int
+  invalidRows    Int
+  duplicates     Int
+  columns        Json?
+  preview        Json?
+  columnMapping  Json?
+  companies      Json?
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model QueueJob {
+  id             String    @id @default(cuid())
+  userId         String
+  campaignId     String
+  companyId      String?
+  emailId        String?
+  company        String
+  recipient      String
+  recipientEmail String?
+  currentStep    String
+  status         String    @default("queued")
+  worker         String?
+  startedAt      DateTime?
+  retryCount     Int       @default(0)
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign       Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([campaignId])
+}
+
+model AIUsageRecord {
+  id            Int        @id @default(autoincrement())
+  userId        String
+  providerId    String?
+  providerType  String
+  model         String
+  campaignId    String?
+  requestCount  Int        @default(1)
+  inputTokens   Int
+  outputTokens  Int
+  totalTokens   Int
+  estimatedCost Float      @default(0)
+  createdAt     DateTime   @default(now())
+
+  provider      AIProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  campaign      Campaign?   @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ActivityEvent {
+  id           String   @id @default(cuid())
+  userId       String
+  type         String
+  message      String
+  company      String
+  campaignName String?
+  timestamp    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String?
+  priority  String   @default("normal")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
