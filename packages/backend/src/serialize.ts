@@ -6,7 +6,7 @@ import type {
   QueueJob as PrismaQueueJob,
   ResearchResult as PrismaResearchResult,
   User as PrismaUser,
-} from '@prisma/client';
+} from "@prisma/client";
 import type {
   AIProvider,
   AIModel,
@@ -22,8 +22,8 @@ import type {
   QueueJobStatus,
   QueueStep,
   CampaignTone,
-} from '@repo/contracts';
-import { availableModels } from '@repo/contracts';
+} from "@repo/contracts";
+import { availableModels } from "@repo/contracts";
 
 export function serializeUser(user: PrismaUser): AuthUser {
   return {
@@ -36,9 +36,13 @@ export function serializeUser(user: PrismaUser): AuthUser {
   };
 }
 
-export type SerializableCompany = PrismaCompany & { research?: PrismaResearchResult | null };
+export type SerializableCompany = PrismaCompany & {
+  research?: PrismaResearchResult | null;
+};
 
-export function serializeResearch(research: PrismaResearchResult | null | undefined): ResearchResult | null {
+export function serializeResearch(
+  research: PrismaResearchResult | null | undefined,
+): ResearchResult | null {
   if (!research) return null;
   return {
     companyId: research.companyId,
@@ -49,15 +53,20 @@ export function serializeResearch(research: PrismaResearchResult | null | undefi
     technologies: (research.technologies as string[]) ?? [],
     hiringInfo: research.hiringInfo,
     recentNews: research.recentNews,
-    sources: (research.sources as unknown as ResearchResult['sources']) ?? [],
+    sources: (research.sources as unknown as ResearchResult["sources"]) ?? [],
     aiSummary: research.aiSummary,
     researchedAt: research.researchedAt.toISOString(),
   };
 }
 
 const researchStatus = (s: string): ResearchStatus => {
-  const map: Record<string, ResearchStatus> = { pending: 'pending', researching: 'researching', completed: 'completed', failed: 'failed' };
-  return map[s] ?? 'pending';
+  const map: Record<string, ResearchStatus> = {
+    pending: "pending",
+    researching: "researching",
+    completed: "completed",
+    failed: "failed",
+  };
+  return map[s] ?? "pending";
 };
 
 export function serializeCompany(
@@ -83,13 +92,30 @@ export function serializeCompany(
 
 const emailStatus = (s: string): EmailStatus => {
   const map: Record<string, EmailStatus> = {
-    queued: 'queued', sent: 'sent', failed: 'failed', bounced: 'bounced', replied: 'replied',
-    draft: 'draft', approved: 'approved', rejected: 'rejected', pending_review: 'pending_review', pending: 'pending',
+    queued: "queued",
+    sent: "sent",
+    failed: "failed",
+    bounced: "bounced",
+    replied: "replied",
+    draft: "draft",
+    approved: "approved",
+    rejected: "rejected",
+    pending_review: "pending_review",
+    pending: "pending",
   };
-  return map[s] ?? 'pending_review';
+  return map[s] ?? "pending_review";
 };
 
-export function serializeEmail<T extends PrismaGeneratedEmail & { timeline?: { id: string; event: string; detail: string | null; timestamp: Date }[] }>(
+export function serializeEmail<
+  T extends PrismaGeneratedEmail & {
+    timeline?: {
+      id: string;
+      event: string;
+      detail: string | null;
+      timestamp: Date;
+    }[];
+  },
+>(
   email: T & { approvedBy?: string | null },
   campaignName?: string,
 ): GeneratedEmail | EmailRecord {
@@ -103,25 +129,38 @@ export function serializeEmail<T extends PrismaGeneratedEmail & { timeline?: { i
     subject: email.subject,
     body: email.body,
     status: emailStatus(email.status),
-    aiProviderId: email.aiProviderId ?? '',
-    aiModel: email.aiModel ?? '',
+    aiProviderId: email.aiProviderId ?? "",
+    aiModel: email.aiModel ?? "",
     tokensUsed: email.tokensUsed,
     generatedAt: email.generatedAt.toISOString(),
     sentAt: email.sentAt?.toISOString() ?? null,
     approvedAt: email.approvedAt?.toISOString() ?? null,
     approvedBy: email.approvedBy ?? null,
     edited: email.edited,
-    timeline: email.timeline?.map((e) => ({ id: e.id, event: e.event, timestamp: e.timestamp.toISOString(), detail: e.detail })) ?? [],
+    timeline:
+      email.timeline?.map((e) => ({
+        id: e.id,
+        event: e.event,
+        timestamp: e.timestamp.toISOString(),
+        detail: e.detail,
+      })) ?? [],
   };
   return campaignName ? { ...base, campaignName } : base;
 }
 
-export function serializeCampaign(campaign: PrismaCampaign & { emails?: PrismaGeneratedEmail[]; companies?: PrismaCompany[] }): Campaign {
+export function serializeCampaign(
+  campaign: PrismaCampaign & {
+    emails?: PrismaGeneratedEmail[];
+    companies?: PrismaCompany[];
+  },
+): Campaign {
   const emails = campaign.emails ?? [];
   const emailsGenerated = emails.length;
-  const sent = emails.filter((e) => ['sent', 'replied'].includes(e.status)).length;
-  const replied = emails.filter((e) => e.status === 'replied').length;
-  const bounced = emails.filter((e) => e.status === 'bounced').length;
+  const sent = emails.filter((e) =>
+    ["sent", "replied"].includes(e.status),
+  ).length;
+  const replied = emails.filter((e) => e.status === "replied").length;
+  const bounced = emails.filter((e) => e.status === "bounced").length;
   const opened = emails.filter((e) => e.openedAt !== null).length;
   const openRate = sent > 0 ? (opened / sent) * 100 : 0;
   const bounceRate = sent > 0 ? (bounced / sent) * 100 : 0;
@@ -130,7 +169,7 @@ export function serializeCampaign(campaign: PrismaCampaign & { emails?: PrismaGe
   return {
     id: campaign.id,
     name: campaign.name,
-    status: campaign.status as Campaign['status'],
+    status: campaign.status as Campaign["status"],
     totalCompanies: campaign.totalCompanies,
     emailsGenerated,
     emailsSent: campaign.emailsSent,
@@ -160,28 +199,38 @@ export function serializeCampaign(campaign: PrismaCampaign & { emails?: PrismaGe
 export function serializeAIProvider(provider: PrismaAIProvider): AIProvider {
   return {
     id: provider.id,
-    type: provider.type as AIProvider['type'],
+    type: provider.type as AIProvider["type"],
     label: provider.label,
-    status: provider.status as AIProvider['status'],
+    status: provider.status as AIProvider["status"],
     selectedModel: provider.selectedModel,
     maskedKey: provider.apiKeyHint,
     lastTestedAt: provider.lastTestedAt?.toISOString() ?? null,
-    lastTestResult: provider.lastTestResult as 'success' | 'failed' | null,
+    lastTestResult: provider.lastTestResult as "success" | "failed" | null,
     lastTestError: provider.lastTestError,
     createdAt: provider.createdAt.toISOString(),
-    availableModels: availableModels(provider.type as AIProvider['type']) as AIModel[],
+    availableModels: availableModels(
+      provider.type as AIProvider["type"],
+    ) as AIModel[],
   };
 }
 
 const queueStatus = (s: string): QueueJobStatus => {
   const map: Record<string, QueueJobStatus> = {
-    queued: 'queued', researching: 'researching', generating: 'generating', waiting: 'waiting',
-    sending: 'sending', completed: 'completed', failed: 'failed',
+    queued: "queued",
+    researching: "researching",
+    generating: "generating",
+    waiting: "waiting",
+    sending: "sending",
+    completed: "completed",
+    failed: "failed",
   };
-  return map[s] ?? 'queued';
+  return map[s] ?? "queued";
 };
 
-export function serializeQueueJob(job: PrismaQueueJob, campaignName: string): QueueJob {
+export function serializeQueueJob(
+  job: PrismaQueueJob,
+  campaignName: string,
+): QueueJob {
   return {
     id: job.id,
     campaignId: job.campaignId,
@@ -199,9 +248,14 @@ export function serializeQueueJob(job: PrismaQueueJob, campaignName: string): Qu
 
 export function mapStep(status: string): QueueStep {
   const map: Record<string, QueueStep> = {
-    queued: 'queued', researching: 'researching', generating: 'generating',
-    awaiting_approval: 'awaiting_approval', waiting: 'awaiting_approval', sending: 'sending',
-    completed: 'completed', failed: 'failed',
+    queued: "queued",
+    researching: "researching",
+    generating: "generating",
+    awaiting_approval: "awaiting_approval",
+    waiting: "awaiting_approval",
+    sending: "sending",
+    completed: "completed",
+    failed: "failed",
   };
-  return map[status] ?? 'queued';
+  return map[status] ?? "queued";
 }
