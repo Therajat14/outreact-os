@@ -81,8 +81,6 @@ emailRoutes.post('/:id/approve', requireAuth, asyncHandler(async (req: AuthReque
     throw new ApiError(400, 'Email is not pending review', 'BAD_STATE');
   }
 
-  const account = await prisma.emailAccount.findFirst({ where: { userId: req.user!.id, status: 'connected' } });
-
   const queueJob = await prisma.queueJob.create({
     data: {
       userId: req.user!.id,
@@ -106,29 +104,22 @@ emailRoutes.post('/:id/approve', requireAuth, asyncHandler(async (req: AuthReque
     include: { campaign: { select: { name: true } }, timeline: { orderBy: { timestamp: 'asc' } } },
   });
 
-  if (account) {
-    await enqueueSend({
-      userId: req.user!.id,
-      campaignId: email.campaignId,
-      companyId: email.companyId,
-      emailId: email.id,
-      queueJobId: queueJob.id,
-    });
-  } else {
-    await recordActivity({
-      userId: req.user!.id,
-      type: 'email_sent',
-      message: `Emailed ${email.companyName} (dry-run, no email account connected)`,
-      company: email.companyName,
-      campaignName: null,
-    });
-    await createNotification({
-      userId: req.user!.id,
-      type: 'info',
-      title: 'Email approved',
-      message: `"${email.subject}" queued for ${email.companyName}`,
-    });
-  }
+  // Always enqueue a send job; the send worker falls back to dry-run when no
+  // email account is connected so the full flow stays demonstrable.
+  await enqueueSend({
+    userId: req.user!.id,
+    campaignId: email.campaignId,
+    companyId: email.companyId,
+    emailId: email.id,
+    queueJobId: queueJob.id,
+  });
+
+  await createNotification({
+    userId: req.user!.id,
+    type: 'info',
+    title: 'Email approved',
+    message: `"${email.subject}" queued for ${email.companyName}`,
+  });
 
   ok(res, serializeEmail(updated, updated.campaign.name));
 }));
