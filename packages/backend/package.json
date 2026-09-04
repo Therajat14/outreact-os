@@ -1,0 +1,57 @@
+{
+  "name": "@repo/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared backend libraries for OutreachOS services and workers",
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./logger": "./dist/logger.js",
+    "./http": "./dist/http.js",
+    "./error": "./dist/error.js",
+    "./security": "./dist/security.js",
+    "./tokens": "./dist/tokens.js",
+    "./redis": "./dist/redis.js",
+    "./queue": "./dist/queue.js",
+    "./ai": "./dist/ai.js",
+    "./email": "./dist/email.js",
+    "./serialize": "./dist/serialize.js",
+    "./events": "./dist/events.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.5.0",
+    "@repo/contracts": "workspace:*",
+    "@repo/db": "workspace:*",
+    "bullmq": "^5.34.10",
+    "cors": "^2.8.5",
+    "express": "^5.2.1",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.4.2",
+    "jose": "^5.9.6",
+    "nodemailer": "^6.9.16",
+    "pino": "^9.5.0",
+    "pino-http": "^10.3.0",
+    "zod": "^3.24.1"
+  },
+  "peerDependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.15.3",
+    "@types/nodemailer": "^6.4.16",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "helmet": "^8.3.0",
+    "pino-http": "^10.5.0",
+    "typescript": "5.9.2"
+  }
+}
