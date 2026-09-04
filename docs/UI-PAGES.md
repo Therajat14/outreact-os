@@ -2,6 +2,8 @@
 
 > All pages in `docs/assets/prototype/app/`
 
+> **Implementation status:** The landing page below exists in the real SPA at `apps/web/src/pages/LandingPage.tsx` (rendered at `/`). Remaining pages are still prototype-only.
+
 ## Public Pages
 
 ### Landing Page (`/`)

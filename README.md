@@ -2,7 +2,7 @@
 
 AI-powered cold outreach automation platform. Upload a CSV of target companies, and OutreachOS researches each company, generates personalized cold emails using your own LLM API keys (BYOK), and sends them through your Gmail/Outlook accounts.
 
-> **Current status:** Project is at a **clean baseline**. Only the API health endpoint and default app starters exist. All product features are to be built from scratch, using the UI prototype in `docs/assets/prototype/` as the spec.
+> **Current status:** Project is at a **clean baseline** with the first app surface built: the SPA renders the marketing landing page (ported from the prototype), the shared UI package has shadcn-style primitives, and the API exposes a health endpoint. All product features are to be built from scratch, using the UI prototype in `docs/assets/prototype/` as the spec.
 
 ## What's Inside
 
@@ -12,7 +12,7 @@ AI-powered cold outreach automation platform. Upload a CSV of target companies, 
 |-----|-------|------|-------------|
 | `api` | Express 5 + TypeScript | 3000 | REST API (currently just `GET /health`) |
 | `docs` | Next.js 16 + React 19 | 3001 | Documentation site |
-| `web` | Vite 8 + React 19 | 5173 | Client-side SPA (blank starter) |
+| `web` | Vite 8 + React 19 | 5173 | Client-side SPA (landing page, ported from prototype) |
 
 ### Packages
 
